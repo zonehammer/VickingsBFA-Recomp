@@ -1,4 +1,4 @@
-// Lost Planet 2 Setup: one window that turns a Lost Planet 2 disc image into a playable build.
+// Viking: Battle for Asgard Setup: one window that turns a disc image of the game into a playable build.
 //
 // Pick the ISO (or an already extracted disc folder) and a folder, press
 // Install. Setup then
