@@ -800,3 +800,18 @@ __attribute__((alias("__imp__sub_8264DC40"))) PPC_WEAK_FUNC(sub_8264DC40);
 PPC_FUNC_IMPL(__imp__sub_8264DC40) {
 	PPC_FUNC_PROLOGUE();
 }
+
+__attribute__((alias("__imp__sub_821C34C8"))) PPC_WEAK_FUNC(sub_821C34C8);
+PPC_FUNC_IMPL(__imp__sub_821C34C8) {
+	PPC_FUNC_PROLOGUE();
+}
+
+__attribute__((alias("__imp__sub_821C3978"))) PPC_WEAK_FUNC(sub_821C3978);
+PPC_FUNC_IMPL(__imp__sub_821C3978) {
+	PPC_FUNC_PROLOGUE();
+}
+
+__attribute__((alias("__imp__sub_821C37B8"))) PPC_WEAK_FUNC(sub_821C37B8);
+PPC_FUNC_IMPL(__imp__sub_821C37B8) {
+	PPC_FUNC_PROLOGUE();
+}

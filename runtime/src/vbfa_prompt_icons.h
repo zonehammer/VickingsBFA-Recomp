@@ -281,6 +281,44 @@ namespace vbfa::icons
         return k[Face(sym)];
     }
 
+    // ---- A PlayStation controller's own buttons: dark, a little domed, with a thin sign in its
+    // colour. A pale rim keeps them visible on the game's dark plates. ----
+    inline const float* SignColour(Sym sym)   // cross, circle, square, triangle
+    {
+        static const float k[4][3] = { { 124, 178, 240 }, { 246, 92, 98 }, { 236, 142, 200 }, { 64, 218, 164 } };
+        return k[Face(sym)];
+    }
+    inline Mark Sign(Sym sym, float size)
+    {
+        Mark m = Shape(sym, size);
+        m.width = size * 0.235f;
+        return m;
+    }
+    // d: the distance to the button's edge (negative inside). flat: no dome (the wide ones).
+    inline Ink DarkButton(float x, float y, float d, float size, const Mark& mark, const float* colour, float rim)
+    {
+        Ink p;
+        if (d > 0)
+            return p;
+        p.Over(8, 9, 11, 1);
+        if (d > -1.0f)
+            return p;
+        p.Over(176, 181, 190, 1);
+        if (d > -1.0f - rim)
+            return p;
+        const float up = std::clamp(0.5f - y / size * 0.5f, 0.0f, 1.0f), v = 26 + 40 * up * up;
+        p.Over(v, v + 1, v + 5, 1);
+        if (mark.Dist(x, y - 1.6f) < 0.4f)
+            p.Over(0, 0, 0, 0.55f);
+        if (mark.Dist(x, y) < 0)
+            p.Over(colour[0], colour[1], colour[2], 1);
+        return p;
+    }
+    inline Ink FaceButton(float x, float y, const Mark& mark, Sym sym, float rim = 1.8f)
+    {
+        return DarkButton(x, y, std::sqrt(x * x + y * y) - 31.4f, 31.4f, mark, SignColour(sym), rim);
+    }
+
     // A glass orb with its sign raised in it, as the game's own.
     inline Ink Glass(float x, float y, const Mark& mark, const float* tint)
     {
@@ -454,9 +492,22 @@ namespace vbfa::icons
         if (icon.look == Look::Bubble || icon.look == Look::SmallBubble)
         {
             static const float kPaper[3] = { 250, 248, 238 };
-            const Mark m = key ? Words(label, label.text.size() > 2 ? 48.0f : 40.0f, 38) : Shape(sym, 10.5f);
+            const Mark m = key ? Words(label, label.text.size() > 2 ? 48.0f : 40.0f, 38) : Sign(sym, 12.0f);
             Clear(c, icon);
-            Paint(c, icon, 1, [&](float x, float y) { return Bubble(x, y, m, key ? kPaper : Tint(sym), key); });
+            Paint(c, icon, 1, [&](float x, float y) { if (key)
+                    return Bubble(x, y, m, kPaper, true);
+                // A dark bubble with the sign in its colour.
+                static const float kDark[3] = { 40, 42, 48 };
+                static const float kRim[3] = { 176, 181, 190 };
+                Ink p = Bubble(x, y, Mark{ {}, {}, 0, 0 }, kRim, false);
+                const Ink in = Bubble(x * 1.07f, (y + 3.0f) * 1.10f - 3.0f, Mark{ {}, {}, 0, 0 }, kDark, false);
+                if (in.a > 0 && in.r > 0)
+                    p.Over(kDark[0], kDark[1], kDark[2], 1);
+                const float* sign = SignColour(sym);
+                if (m.Dist(x, y + 4.5f) < 0)
+                    p.Over(sign[0], sign[1], sign[2], 1);
+                return p;
+            });
             return;
         }
         if (key)
@@ -494,55 +545,81 @@ namespace vbfa::icons
         if (face)
         {
             Clear(c, icon, icon.look == Look::Glass ? 1.0f : 0.0f);
-            const float* tint = Tint(sym);
-            if (icon.look == Look::World || icon.look == Look::Crossed)
-            {
-                const Mark m = Shape(sym, 15.0f);
-                Paint(c, icon, 1, [&](float x, float y) {
-                    Ink p = Orb(x, y, m, tint);
-                    if (icon.look == Look::Crossed && CrossDist(x, y) < 0)
-                        p.Over(0, 0, 0, 1);
-                    return p;
-                });
-                return;
-            }
-            const Mark m = Shape(sym, 15.5f);
-            Paint(c, icon, stretch, [&](float x, float y) { return Glass(x, y, m, tint); });
+            const bool world = icon.look == Look::World || icon.look == Look::Crossed;
+            const Mark m = Sign(sym, 18.0f);
+            Paint(c, icon, world ? 1 : stretch, [&](float x, float y) {
+                Ink p = FaceButton(x, y, m, sym, world ? 2.6f : 1.8f);
+                if (icon.look == Look::Crossed && CrossDist(x, y) < 0)
+                    p.Over(206, 30, 24, 1);
+                return p;
+            });
             return;
         }
         if (sym == Sym::LB || sym == Sym::RB || sym == Sym::LT || sym == Sym::RT)
         {
             const bool left = sym == Sym::LB || sym == Sym::LT, bumper = sym == Sym::LB || sym == Sym::RB;
             const char* text = sym == Sym::LB ? "L1" : sym == Sym::RB ? "R1" : sym == Sym::LT ? "L2" : "R2";
-            const Mark m = bumper ? Words(text, 46, 36, 0, 0) : Words(text, 37, 40, 0, 2);
+            const Mark m = bumper ? Words(text, 38, 27, 0, 0) : Words(text, 30, 32, 0, 2);
             Clear(c, icon);
             Paint(c, icon, stretch, [&](float x, float y) {
                 Ink p;
                 const float d = bumper ? BoxDist(x, y, -30, -19, 30, 19, 5, left ? 20.0f : 7.0f, left ? 7.0f : 20.0f)
                                        : BoxDist(x, y, -23, -28, 23, 28, 5, left ? 22.0f : 14.0f, left ? 14.0f : 22.0f);
-                if (d < 0 && m.Dist(x, y) > 0)
-                    p.Over(255, 255, 255, 1);
+                static const float kInk[3] = { 238, 240, 244 };
+                p = DarkButton(x, y, d, 26, m, kInk, 1.8f);
                 return p;
             });
             return;
         }
+        static const float kInk[3] = { 238, 240, 244 };
+        Clear(c, icon, 0.5f);
         if (sym == Sym::Start || sym == Sym::Back)   // Options: three lines. Create / Share: three rays
         {
             Mark m;
-            m.width = 4.4f;
+            m.width = 3.6f;
             if (sym == Sym::Start)
-                m.segs = { { -10, -8, 10, -8 }, { -10, 0, 10, 0 }, { -10, 8, 10, 8 } };
+                m.segs = { { -9, -7, 9, -7 }, { -9, 0, 9, 0 }, { -9, 7, 9, 7 } };
             else
                 m.segs = { { -12, -3, -7, 8 }, { 0, -8, 0, 8 }, { 12, -3, 7, 8 } };
-            Clear(c, icon);
+            Paint(c, icon, stretch, [&](float x, float y) { return DarkButton(x, y, BoxDist(x, y, -27, -17, 27, 17, 17), 20, m, kInk, 1.8f); });
+            return;
+        }
+        if (sym == Sym::LStick || sym == Sym::RStick)   // the stick from above: its rim, the hollow top, L or R
+        {
+            const Mark m = Words(sym == Sym::LStick ? "L" : "R", 26, 26);
             Paint(c, icon, stretch, [&](float x, float y) {
-                Ink p;
-                if (BoxDist(x, y, -30, -20, 30, 20, 20) < 0 && m.Dist(x, y) > 0)
-                    p.Over(255, 255, 255, 1);
+                const float d = std::sqrt(x * x + y * y);
+                Ink p = DarkButton(x, y, d - 31.4f, 31.4f, Mark{ {}, {}, 0, 0 }, kInk, 1.8f);
+                if (d < 22.5f)
+                    p.Over(112, 116, 126, 1);
+                if (d < 21.0f)
+                {
+                    const float v = 28 + 26 * std::clamp(0.5f + y / 42, 0.0f, 1.0f);
+                    p.Over(v, v + 1, v + 4, 1);
+                }
+                if (m.Dist(x, y) < 0)
+                    p.Over(kInk[0], kInk[1], kInk[2], 1);
                 return p;
             });
+            return;
         }
-        // The sticks and the D-pad are the same on both controllers.
+        // The D-pad: four separate buttons pointing at the middle; the one meant is lit.
+        const int lit = sym == Sym::DUp ? 0 : sym == Sym::DRight ? 1 : sym == Sym::DDown ? 2 : sym == Sym::DLeft ? 3 : -1;
+        Paint(c, icon, stretch, [&](float x, float y) {
+            Ink p;
+            for (int i = 0; i < 4; i++)
+            {
+                // Turned so that this one points up: u across, v outwards from the middle.
+                const float u = i == 0 ? x : i == 1 ? y : i == 2 ? -x : -y, v = i == 0 ? -y : i == 1 ? x : i == 2 ? y : -x;
+                const float d = std::max(BoxDist(u, v, -10.5f, 3, 10.5f, 31, 3.5f), (std::fabs(u) - (v - 3)) * 0.7071f);
+                const Ink one = DarkButton(u, -(v - 17), d, 15, Mark{ {}, {}, 0, 0 }, kInk, 1.8f);
+                if (one.a > 0)
+                    p = one;
+                if (lit == i && d < -2.8f)
+                    p.Over(kInk[0], kInk[1], kInk[2], 1);
+            }
+            return p;
+        });
     }
 
     inline Canvas Redraw(const Sheet& sheet, const std::vector<Rgba>& src, int scale, Style style, const Keys& keys)

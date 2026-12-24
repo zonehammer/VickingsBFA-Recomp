@@ -189,7 +189,15 @@ namespace
                     if (!still)
                         continue;
                     ctx.r3.u64 = c.argPtr;
+                    const uint64_t start = os::MonotonicNs();
                     CallGuest(ctx, c.callback);
+                    // The output holds 85 ms: a longer gap is one you hear.
+                    static uint64_t s_last = 0;
+                    static uint32_t s_gaps = 0;
+                    const uint64_t end = os::MonotonicNs();
+                    if (s_last && end - s_last > 80'000'000 && ++s_gaps <= 50)
+                        Log("Audio: %.0f ms without a frame (the game's mixing took %.0f ms of it)", (end - s_last) / 1e6, (end - start) / 1e6);
+                    s_last = end;
                 }
                 called = true;
             }
@@ -272,6 +280,21 @@ GUEST_IMPORT(XAudioSubmitRenderDriverFrame)
 {
     if (apu::Output* out = OutputForDriver(Arg(ctx, 0)))
         apu::SubmitFrame(out, Arg(ctx, 1));
+    // VBFA_AUDIO_DUMP=<file>: the mix as raw 48 kHz floats, front left and right (for tests).
+    static std::FILE* const dump = [] {
+        const char* path = std::getenv("VBFA_AUDIO_DUMP");
+        return path ? std::fopen(path, "wb") : nullptr;
+    }();
+    if (dump)
+    {
+        uint32_t out[512];
+        for (uint32_t i = 0; i < 256; i++)
+        {
+            out[i * 2] = Ld32(Arg(ctx, 1) + i * 4);
+            out[i * 2 + 1] = Ld32(Arg(ctx, 1) + (256 + i) * 4);
+        }
+        std::fwrite(out, sizeof out, 1, dump);
+    }
     // VBFA_AUDIO_DEBUG: log the loudest sample of the mix every ~5 s.
     static const bool debug = std::getenv("VBFA_AUDIO_DEBUG") != nullptr;
     if (debug)

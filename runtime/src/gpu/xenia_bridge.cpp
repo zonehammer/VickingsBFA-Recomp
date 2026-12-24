@@ -2861,18 +2861,43 @@ namespace
                     if (round)
                         dl->AddCircleFilled(c, hh, col, 32);
                     else
+                    {
                         dl->AddRectFilled(ImVec2(c.x - hw, y - hh), ImVec2(c.x + hw, y + hh), col, em * 0.25f);
+                        if (ps && pad)
+                            dl->AddRect(ImVec2(c.x - hw, y - hh), ImVec2(c.x + hw, y + hh), IM_COL32(176, 181, 190, 255), em * 0.25f);
+                    }
                     dl->AddText(font, ks, ImVec2(c.x - w * 0.5f, y - ks * 0.54f), IM_COL32_WHITE, text);
                     x -= hw * 2 + em * 0.25f;
                 };
-                const ImU32 keyGrey = IM_COL32(72, 76, 84, 255);
+                // PlayStation's own: a dark button with a pale rim and its sign in colour.
+                auto psButton = [&](bool cross) {
+                    const float hh = em * 0.66f, k = hh * 0.40f, line = std::max(1.2f, hh * 0.15f);
+                    const ImVec2 c(x - hh, y);
+                    dl->AddCircleFilled(c, hh, IM_COL32(176, 181, 190, 255), 48);
+                    dl->AddCircleFilled(c, hh - std::max(1.0f, hh * 0.09f), IM_COL32(36, 37, 42, 255), 48);
+                    if (cross)
+                    {
+                        dl->AddLine(ImVec2(c.x - k, c.y - k), ImVec2(c.x + k, c.y + k), IM_COL32(124, 178, 240, 255), line);
+                        dl->AddLine(ImVec2(c.x - k, c.y + k), ImVec2(c.x + k, c.y - k), IM_COL32(124, 178, 240, 255), line);
+                    }
+                    else
+                        dl->AddCircle(c, hh * 0.48f, IM_COL32(246, 92, 98, 255), 48, line);
+                    x -= hh * 2 + em * 0.25f;
+                };
+                const ImU32 keyGrey = ps ? IM_COL32(36, 37, 42, 255) : IM_COL32(72, 76, 84, 255);
                 if (pad)
                 {
                     words("Back");
-                    key(ps ? "O" : "B", IM_COL32(176, 58, 62, 255), true);
+                    if (ps)
+                        psButton(false);
+                    else
+                        key("B", IM_COL32(176, 58, 62, 255), true);
                     x -= em * 0.5f;
                     words("Select");
-                    key(ps ? "X" : "A", ps ? IM_COL32(70, 110, 180, 255) : IM_COL32(66, 150, 72, 255), true);
+                    if (ps)
+                        psButton(true);
+                    else
+                        key("A", IM_COL32(66, 150, 72, 255), true);
                     x -= em * 0.5f;
                     words("Section");
                     key(ps ? "R1" : "RB", keyGrey, false);

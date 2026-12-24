@@ -16,6 +16,7 @@ Title ID 534507E0. Nothing is pushed until the user has built and checked it.
 | Job workers | `vbfa_jobs.cpp`, sub_825CAD90 | The game's loop never rests; ours sleeps until sub_825CA250 / sub_825CA650 |
 | GPU wait | `gpu_wait.cpp`, sub_821D9410 called from 0x821EFEB4 | Sleeps instead of spinning. `VBFA_GPU_WAIT=0` turns this and the workers' sleep off |
 | Text | `vbfa_text.cpp` | GLOBALS.TXT is changed as it is read; the messages keep the file's size |
+| Sound without drop-outs | `vbfa_sound.cpp`, sub_821C34C8, sub_821C3978 | Two packets queued for every frame played; merged wake-ups used to lose some. Check with `VBFA_AUDIO_DUMP=<file>` (the mix as raw floats) |
 | Button icons | `vbfa_prompt_icons.h`, `prompts.cpp` | The game's sheets are found by hash and redrawn |
 | Cheats | `vbfa_cheats.cpp`, sub_8273E1A8 (the game's update), sub_8264DC40 (a hit costs health) | The switches of the game's own debug menu |
 
@@ -37,7 +38,7 @@ Xenia's command processor waiting for the flip (WAIT_REG_MEM).
 - Skip intro ends `sega.usm`; the three still logos after it (Creative Assembly, CRIWARE, Dolby) aren't skipped.
 - The mouse has only been tested with simulated movement (`VBFA_AUTOPRESS` MOUSE steps).
 - Cheats in a fight: god mode, one-hit kills and throwing weapons (seen working: the rage bar stays full).
-- Sound, fighting and jumping above 30 FPS, lip-sync, the big battles, the button games' large icons, Linux.
+- Fighting and jumping above 30 FPS, lip-sync, the big battles, the button games' large icons, Linux.
 - A full Setup install: it needs the project on GitHub.
 
 ## Working on it
