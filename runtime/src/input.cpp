@@ -55,6 +55,7 @@
 //   FPS:n               change the frame rate option (0 = match the monitor)
 //   FOV:n               change the field of view (degrees)
 //   PROMPTS:n           change the button prompts option (0-3)
+//   DEVICE:n            as if the keyboard (1) or a controller (0) had just been used
 //   CHEATS:n            god mode 1 + infinite ammo 2 + thermal energy 4 + Battle Gauge 8
 //   HURT:n SPEND:n GAUGE:n   take life, thermal energy or Battle Gauge (lp2_cheats.cpp)
 //   MOUSE:x:y           move the mouse by that many counts (native mouse look only)
@@ -71,6 +72,7 @@ static std::atomic<int> s_testMouseX{ 0 }, s_testMouseY{ 0 };
 
 namespace vbfa
 {
+    static void NoteDevice(bool keyboard);   // what was used last (below)
     void RequestMemoryDump();   // memdump.cpp
 #if GAME_DWG3
     namespace fps { extern std::atomic<int> g_slowMs; }   // qt_fps.cpp
@@ -92,7 +94,7 @@ namespace vbfa
 
         struct AutoPress
         {
-            enum class Kind { Prompts, Mouse, Tap, QuickTap, Wait, Hold, Move, Look, Menu, TexDump, MemDump, Shot, Slow, Keyboard, Fps, Fov, Cheats, Hurt, Spend, Gauge, Exit };
+            enum class Kind { Prompts, Device, Mouse, Tap, QuickTap, Wait, Hold, Move, Look, Menu, TexDump, MemDump, Shot, Slow, Keyboard, Fps, Fov, Cheats, Hurt, Spend, Gauge, Exit };
             struct Step { Kind kind; uint16_t bits; int trigger; int dx, dy; double seconds; int mouseX = 0, mouseY = 0; };
             std::vector<Step> steps;
             double delay = 50.0, total = 0;
@@ -174,6 +176,8 @@ namespace vbfa
                         step.kind = Kind::Fps, step.trigger = std::atoi(part[1].c_str()), ok = true;
                     else if (part[0] == "FOV" && part.size() == 2)
                         step.kind = Kind::Fov, step.trigger = std::atoi(part[1].c_str()), ok = true;
+                    else if (part[0] == "DEVICE" && part.size() == 2)
+                        step.kind = Kind::Device, step.trigger = std::atoi(part[1].c_str()), ok = true;
                     else if (part[0] == "PROMPTS" && part.size() == 2)
                         step.kind = Kind::Prompts, step.trigger = std::atoi(part[1].c_str()), ok = true;
 #if GAME_LP2
@@ -293,6 +297,8 @@ namespace vbfa
                             s_testMouseX += st.mouseX;
                             s_testMouseY += st.mouseY;
                         }
+                        if (st.kind == Kind::Device)
+                            NoteDevice(st.trigger != 0);
                         if (st.kind == Kind::Prompts)
                             options::SetButtonPrompts(st.trigger);
                         if (st.kind == Kind::Keyboard)
@@ -1066,6 +1072,17 @@ namespace vbfa
 #endif
     }
 
+    // What player 1 used last. A controller counts once a button, trigger or stick is
+    // clearly pressed (not a drifting stick); the keyboard / mouse by a bound key, a mouse
+    // button or a clear movement of the mouse.
+    static std::atomic<bool> s_keyboardInUse{ false };
+    bool KeyboardInUse() { return s_keyboardInUse.load(std::memory_order_relaxed); }
+    static void NoteDevice(bool keyboard)
+    {
+        if (s_keyboardInUse.exchange(keyboard) != keyboard)
+            Log("Input: now playing with %s", keyboard ? "the keyboard / mouse" : "a controller");
+    }
+
     bool PlayStationControllerConnected()
     {
 #if VBFA_HAVE_SDL
@@ -1463,6 +1480,9 @@ namespace vbfa
         (void)connected;   // player 1 is always there (keyboard / mouse)
         ApplyDeadzone(out.lx, out.ly, options::StickDeadzoneLeft());
         ApplyDeadzone(out.rx, out.ry, options::StickDeadzoneRight());
+        auto pushed = [](int16_t a, int16_t b) { return std::max(std::abs(int(a)), std::abs(int(b))) > 12000; };
+        if (user == 0 && (out.buttons || out.leftTrigger > 60 || out.rightTrigger > 60 || pushed(out.lx, out.ly) || pushed(out.rx, out.ry)))
+            NoteDevice(false);
 #if GAME_DWG3
         if (user == 1)
         {
@@ -1517,7 +1537,28 @@ namespace vbfa
         extra |= scripted;
         Replaying().Now(extra, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
 #ifdef _WIN32
-        extra |= KeyboardButtons(out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
+        {
+            uint8_t lt = 0, rt = 0;
+            int16_t lx = 0, ly = 0, rx = 0, ry = 0;
+            const uint16_t keys = KeyboardButtons(lt, rt, lx, ly, rx, ry);
+            bool used = keys || lt || rt || lx || ly || pushed(rx, ry);
+            if (OurWindowFocused())
+            {
+                used |= (GetAsyncKeyState(VK_F1) & 0x8000) != 0;
+                if (renderer::OverlayOpen())   // the F1 menu has them to itself
+                    for (int vk : { VK_LBUTTON, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, VK_TAB })
+                        used |= (GetAsyncKeyState(vk) & 0x8000) != 0;
+            }
+            if (used)
+                NoteDevice(true);
+            extra |= keys;
+            out.leftTrigger = std::max(out.leftTrigger, lt);
+            out.rightTrigger = std::max(out.rightTrigger, rt);
+            if (lx) klx = lx;
+            if (ly) kly = ly;
+            if (rx) krx = rx;
+            if (ry) kry = ry;
+        }
 #endif
         // Keyboard / mouse sticks win over a resting controller stick.
         auto merge = [](int16_t& pad, int16_t kb) {

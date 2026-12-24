@@ -15,9 +15,8 @@
 //
 // The stream (sub_82B9C1A8): +16 the archive entry { +0 name, +8 data, +12 size }.
 //
-// Setting button_prompts: 0 = automatic (keyboard / mouse art with no
-// controller connected as the images load, PlayStation art with a PlayStation
-// controller, Xbox otherwise), 1 = Xbox, 2 = PlayStation, 3 = keyboard / mouse
+// Setting button_prompts: 0 = automatic (what was used last: keyboard / mouse
+// art, PlayStation art for a PlayStation controller, Xbox for any other), 1 = Xbox, 2 = PlayStation, 3 = keyboard / mouse
 // (each button shows the key or mouse button it is bound to).
 #include "game.h"
 #include "input.h"
@@ -30,6 +29,9 @@
 #include "prompt_art_ps.h"
 #if GAME_QT
 #include "qt_pad_picture.h"
+#endif
+#if GAME_VBFA
+#include "vbfa_prompt_icons.h"
 #endif
 
 #include <algorithm>
@@ -62,7 +64,7 @@ namespace
             bool any = false;
             for (auto& name : vbfa::ConnectedControllers())
                 any |= !name.empty();
-            if (!any)
+            if (!any || vbfa::KeyboardInUse())
                 return Art::Keyboard;
             return vbfa::PlayStationControllerConnected() ? Art::PlayStation : Art::Xbox;
         }
@@ -303,7 +305,7 @@ namespace vbfa::prompts
                     hash = (hash ^ b) * 0x100000001b3ull;
                 return true;
             }
-            if (!data || !tiled || w > 1024 || h > 1024 || w % 4 || h % 4 || (format != 18 && format != 20))
+            if (!data || !tiled || w > 1024 || h > 1024 || w % 4 || h % 4 || (format != 18 && format != 19 && format != 20))
                 return false;
             unsigned bpbLog2 = format == 18 ? 3 : 4;
             uint32_t bs = 1u << bpbLog2, bw = w / 4, bh = h / 4;
@@ -694,9 +696,95 @@ namespace vbfa::prompts
     }
 #endif
 
+#if GAME_VBFA
+    namespace
+    {
+        // What a pad button is on the keyboard / mouse (MOVE, LOOK: the sticks).
+        bool IconKey(const char* id, vbfa::prompt_art::Label& label)
+        {
+            using vbfa::prompt_art::Symbol;
+            static const struct { const char* id; Symbol sym; } kPad[] = {
+                { "A", Symbol::Cross }, { "B", Symbol::Circle }, { "X", Symbol::Square }, { "Y", Symbol::Triangle },
+                { "LB", Symbol::L1 }, { "RB", Symbol::R1 }, { "LT", Symbol::L2 }, { "RT", Symbol::R2 },
+                { "START", Symbol::Start }, { "BACK", Symbol::Back }, { "DPAD_UP", Symbol::Up }, { "DPAD_DOWN", Symbol::Down },
+                { "DPAD_LEFT", Symbol::Left }, { "DPAD_RIGHT", Symbol::Right }, { "MOVE", Symbol::LStick }, { "LOOK", Symbol::RStick },
+            };
+            for (auto& p : kPad)
+                if (!std::strcmp(p.id, id))
+                    return KeyboardLabel(p.sym, label);
+            return false;
+        }
+    }
+
+    // Viking's button icons (vbfa_prompt_icons.h), at 4 times their size.
+    bool VikingReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
+                              const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
+    {
+        static const bool s_off = std::getenv("VBFA_NO_HD_TEXTURES") != nullptr;
+        if (s_off || !data || !tiled || endian != 1 || !vbfa::icons::SizeOfASheet(format, w, h))
+            return false;
+        std::vector<uint8_t> lin;
+        uint64_t hash = 0xcbf29ce484222325ull;
+        if (format == 15)   // k_4_4_4_4: the font pages
+        {
+            const uint32_t row = (w + 31) & ~31u;
+            lin.resize(size_t(w) * h * 2);
+            for (uint32_t y = 0; y < h; y++)
+                for (uint32_t x = 0; x < w; x++)
+                {
+                    const uint8_t* s = data + Tiled2D(x, y, row, 1);
+                    uint8_t* d = &lin[(size_t(y) * w + x) * 2];
+                    d[0] = s[1], d[1] = s[0];
+                }
+            for (uint8_t b : lin)
+                hash = (hash ^ b) * 0x100000001b3ull;
+        }
+        else if (!LinearBlocks(format, w, h, tiled, endian, pitch, data, lin, hash))
+            return false;
+        const vbfa::icons::Sheet* sheet = vbfa::icons::Find(format, w, h, hash);
+        if (!rgba)
+        {
+            // Whichever style is chosen now, so another can be chosen later.
+            if (!sheet)
+                return false;
+            scale = sheet->scale;
+            return true;
+        }
+        using namespace vbfa::prompt_art;
+        std::vector<Rgba> px(size_t(w) * h);
+        if (format == 15)
+            for (size_t i = 0; i < px.size(); i++)
+            {
+                const uint32_t v = lin[i * 2] | lin[i * 2 + 1] << 8;
+                px[i] = { uint8_t((v >> 8 & 15) * 17), uint8_t((v >> 4 & 15) * 17), uint8_t((v & 15) * 17), uint8_t((v >> 12) * 17) };
+            }
+        else if (format == 19)
+            vbfa::icons::DecodeDxt3(lin.data(), int(w), int(h), px.data());
+        else
+            DecodeDxt5(lin.data(), int(w), int(h), px.data());
+        const Art art = WantedArt();
+        const auto style = art == Art::Xbox ? vbfa::icons::Style::Xbox : art == Art::PlayStation ? vbfa::icons::Style::PlayStation : vbfa::icons::Style::Keyboard;
+        vbfa::icons::Canvas out = sheet ? vbfa::icons::Redraw(*sheet, px, int(scale), style, IconKey)
+                                        : vbfa::icons::Enlarge(px, int(w), int(h), int(scale), format == 15);
+        *rgba = std::move(out.px);
+        if (format == 15)   // the game's fetch swaps red and blue
+            for (size_t i = 0; i + 3 < rgba->size(); i += 4)
+                std::swap((*rgba)[i], (*rgba)[i + 2]);
+        if (sheet)
+        {
+            static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
+            vbfa::Log("Prompts: %s - %s icons", sheet->name, kArt[int(art)]);
+        }
+        return true;
+    }
+#endif
+
     bool ReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
                         const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
     {
+#if GAME_VBFA
+        return VikingReplaceTexture(format, w, h, tiled, endian, pitch, data, scale, rgba);
+#endif
 #if GAME_QT
         return VbfaReplaceTexture(format, w, h, tiled, endian, pitch, data, scale, rgba);
 #endif

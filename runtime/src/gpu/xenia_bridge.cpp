@@ -1918,6 +1918,8 @@ namespace
                     if (vbfa::options::ButtonPrompts() == 0 && (name.find("PS") != std::string::npos || name.find("Dual") != std::string::npos))
                         ps = true;
                 }
+            if (vbfa::options::ButtonPrompts() == 0 && vbfa::KeyboardInUse())
+                pad = false;
             const char* hint = !pad ? "Type, then Enter for done or Esc to cancel"
                                : ps ? "Square Delete    Triangle Space    L1 Shift    Options Done    Circle Cancel"
                                     : "X Delete    Y Space    LB Shift    Start Done    B Cancel";
@@ -1993,8 +1995,8 @@ namespace
                 int pick = vbfa::options::ButtonPrompts();
                 if (RowCombo("Button prompts", &pick, kNames, 4,
 #if GAME_FR || GAME_LP2 || GAME_QT || GAME_VBFA
-                             "Automatic: keyboard and mouse keys with no controller connected, PlayStation symbols "
-                             "with a PlayStation controller, A B X Y otherwise. Changes straight away."))
+                             "Automatic: whatever you used last. Keyboard and mouse keys, PlayStation symbols for a "
+                             "PlayStation controller, A B X Y for any other. Changes straight away."))
 #else
                              "Automatic: keyboard and mouse with no controller connected at startup, PlayStation "
                              "symbols with a PlayStation controller, A B X Y otherwise. Takes effect at the next start."))
@@ -2819,6 +2821,8 @@ namespace
                         if (prompts == 0 && (name.find("PS") != std::string::npos || name.find("Dual") != std::string::npos))
                             ps = true;
                     }
+                if (prompts == 3 || (prompts == 0 && vbfa::KeyboardInUse()))
+                    pad = false;
                 float y = footY, x = we.x - em * 2.2f, ts = em * 0.98f;
                 auto words = [&](const char* text) {   // right to left
                     x -= Measure(ImGui::GetFont(), ts, text).x;
@@ -3289,7 +3293,7 @@ namespace vbfa::renderer
             vbfa::renderer_host::WorldTextureSeen(phys, data, format, w, h, tiled, endian, pitch, mipPhys, mipData,
                                                  mipSize, baseSize);
         };
-        if (GAME_JWSH || GAME_LP2 || GAME_QT)
+        if (GAME_JWSH || GAME_LP2 || GAME_QT || GAME_VBFA)
             xe::gpu::vbfa_texture_replace = [](uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian,
                                                uint32_t pitch, const uint8_t* data, uint32_t& scale,
                                                std::vector<uint8_t>* rgba) {

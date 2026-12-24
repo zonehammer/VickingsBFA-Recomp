@@ -320,7 +320,7 @@ namespace vbfa::options
         std::fprintf(f, "# vsync: 1 = never tear (frames wait for the screen's refresh); 0 = present at once (best with G-Sync / FreeSync)\n");
         std::fprintf(f, "vsync = %d\n", s_vsync.load());
 #if !GAME_FNC
-        std::fprintf(f, "# button_prompts: 0 = automatic (keyboard / mouse with no controller connected, PlayStation symbols with a PlayStation controller, else A B X Y), 1 = A B X Y, 2 = PlayStation, 3 = keyboard / mouse\n");
+        std::fprintf(f, "# button_prompts: 0 = automatic (what was used last: keyboard / mouse, PlayStation symbols for a PlayStation controller, else A B X Y), 1 = A B X Y, 2 = PlayStation, 3 = keyboard / mouse\n");
         std::fprintf(f, "button_prompts = %d\n", s_buttonPrompts.load());
 #endif
         std::fprintf(f, "# mouse_aim: 1 = the mouse turns the camera / aims (right stick) while the game window is active\n");
