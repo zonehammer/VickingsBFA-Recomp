@@ -693,7 +693,7 @@ namespace vbfa::options
         s_fov = 90;
         s_refreshGpuMemory = false;
         s_rov = false;
-        s_gpuWait = false;
+        s_gpuWait = GAME_VBFA != 0;   // Viking: always on (gpu_wait.cpp, vbfa_jobs.cpp); VBFA_GPU_WAIT=0 for a test
 #endif
         if (const char* v = std::getenv("VBFA_FPS"))
             s_fps = Valid(std::atoi(v));

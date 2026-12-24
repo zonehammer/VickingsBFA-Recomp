@@ -7,7 +7,8 @@
 // core spinning. sub_83066340, when called from that loop, now blocks until the
 // command processor writes something that could be the fence (it signals after
 // MEM_WRITE / EVENT_WRITE* / scratch registers / the read pointer write-back), with
-// a 2 ms limit so nothing can hang on a signal we don't send.
+// a 2 ms limit so nothing can hang on a signal we don't send. (WET's addresses. Viking's
+// D3D has the same loop: sub_821EFE28 calling sub_821D9410.)
 #include "game.h"
 #include "gpu/renderer.h"
 #include "log.h"
@@ -28,7 +29,11 @@ namespace
     std::condition_variable s_cv;
     std::atomic<uint64_t> s_waits{ 0 }, s_timeouts{ 0 }, s_waitUs{ 0 };
 
+#if GAME_VBFA
+    constexpr uint32_t kFenceLoopReturn = 0x821EFEB8;   // lr of the call in sub_821EFE28
+#else
     constexpr uint32_t kFenceLoopReturn = 0x8305EA78;   // lr of the call in sub_8305E9E0
+#endif
 
     // sub_8305E9E0's loop condition: the fence hasn't been reached yet.
     bool FencePending(uint8_t* base, uint32_t device, uint32_t fence)
@@ -98,5 +103,21 @@ PPC_FUNC(sub_83066340)
     if (ctx.lr == kFenceLoopReturn && vbfa::options::GpuWait())
         WaitForFence(base, ctx.r31.u32, ctx.r30.u32);
     __imp__sub_83066340(ctx, base);
+}
+#endif
+
+#if GAME_VBFA
+extern "C" void __imp__sub_821D9410(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_821D9410)
+{
+    // Called with sub_821EFE28's registers still live: r31 = device, r30 = fence.
+    if (ctx.lr == kFenceLoopReturn && vbfa::options::GpuWait())
+    {
+        static std::atomic<bool> logged{ false };
+        if (!logged.exchange(true))
+            vbfa::Log("GPU wait: the main thread sleeps until the GPU is done, instead of spinning");
+        WaitForFence(base, ctx.r31.u32, ctx.r30.u32);
+    }
+    __imp__sub_821D9410(ctx, base);
 }
 #endif

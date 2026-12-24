@@ -8,6 +8,7 @@
 //   \Device\Harddisk0\Cache0        -> game/hdd/cache (read/write)
 #include "../game.h"
 #include "fs.h"
+#include "../vbfa_text.h"
 #include <fstream>
 #include "../options.h"
 #include "../input.h"
@@ -298,7 +299,7 @@ namespace
         bool movie = false;     // a movie file (.bik, .vp6) is open
         std::string music;      // one of the game's music streams (mu_*.xma): its name
         bool textureCache = false;   // Fracture's B.Texture.cache (keyboard prompts)
-        bool linkText = false;       // VBFA's LINKDATA.BNS: "Xbox" -> "Device" in its text (qt_text.cpp)
+        std::string gameText;        // Viking's GLOBALS.TXT as the game is to read it (vbfa_text.cpp)
 
         std::string guestPath;
         fs::path hostPath;
@@ -543,12 +544,19 @@ namespace
                 f->video = true;
                 VideoFileOpened(r.host.filename().string());
             }
-#if GAME_DWG3
+#if GAME_VBFA
             {
                 std::string file = r.host.filename().string();
                 for (auto& c : file)
                     c = char(std::tolower((unsigned char)c));
-                f->linkText = vbfa::text::IsLinkData(file);
+                if (vbfa::text::IsGameText(file) && !r.device->writable)
+                {
+                    char buffer[16384];
+                    for (size_t n; (n = std::fread(buffer, 1, sizeof buffer, f->fp)) > 0;)
+                        f->gameText.append(buffer, n);
+                    std::rewind(f->fp);
+                    Log("Text: %s: %d message(s) without the console's names", r.host.string().c_str(), vbfa::text::Patch(f->gameText));
+                }
             }
 #endif
 #if GAME_DS
@@ -776,10 +784,8 @@ GUEST_IMPORT(NtReadFile)
         if (f->textureCache && got)
             keyprompts::PatchRead(f->hostPath.string(), f->position, buffer, uint32_t(got));
 #endif
-#if GAME_DWG3
-        if (f->linkText && got)
-            vbfa::text::PatchRead(f->fp, f->position, buffer, uint32_t(got));
-#endif
+        if (got && f->position + got <= f->gameText.size())
+            std::memcpy(HostPtr(buffer), f->gameText.data() + f->position, got);
         f->position += got;
         if (f->movie && got)
             s_movieReadMs = NowMs();
@@ -810,10 +816,8 @@ GUEST_IMPORT(NtReadFileScatter)
             size_t want = std::min<size_t>(0x1000, length - total);
             PrepareHostWrite(page, want);
             size_t got = ReadToGuest(f->fp, page, want);
-#if GAME_DWG3
-            if (f->linkText && got)
-                vbfa::text::PatchRead(f->fp, f->position + total, page, uint32_t(got));
-#endif
+            if (got && f->position + total + got <= f->gameText.size())
+                std::memcpy(HostPtr(page), f->gameText.data() + f->position + total, got);
             music::GameRead(page, uint32_t(got), !f->music.empty());
             total += got;
             if (got < want)
