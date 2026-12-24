@@ -2510,7 +2510,7 @@ namespace
                 bool invert = vbfa::options::MouseInvertY();
                 if (RowCheck("Invert mouse Y", &invert, "Moving the mouse up looks down."))
                     vbfa::options::SetMouseInvertY(invert);
-#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT
+#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT || GAME_VBFA
                 bool native = vbfa::options::MouseNative();
                 if (RowCheck("Native mouse look", &native,
                              "The mouse turns the camera directly by an angle (no stick dead zone, acceleration or "

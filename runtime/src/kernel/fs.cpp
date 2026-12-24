@@ -612,7 +612,7 @@ namespace
 #endif
             // The logo and legal movies at startup: skip_intro presses A
             // through them (a missing movie is a "dirty disc" to the game).
-            if (ext == ".bik")
+            if (ext == ".bik" || (GAME_VBFA && ext == ".usm"))
             {
                 std::string file = r.host.filename().string();
                 for (auto& c : file)
@@ -620,6 +620,8 @@ namespace
 #if GAME_WET
                 if (file == "bethesda_logo.bik" || file == "a2m_logo.bik" || file == "variouslogos.bik" ||
                     file == "bethsofta2m_legaltext.bik")
+#elif GAME_VBFA
+                if (file == "sega.usm")   // all the startup logos are in this one
 #else
                 if (file == "thq_logo_hd.bik" || file == "paradoxcp_logo.bik" || file == "nsi_logo.bik" ||
                     file == "title_legal.bik")

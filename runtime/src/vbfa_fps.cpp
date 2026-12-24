@@ -18,6 +18,7 @@
 #include "game.h"
 
 #if GAME_VBFA
+#include "input.h"
 #include "log.h"
 #include "options.h"
 #include "os.h"
@@ -42,7 +43,11 @@ namespace
     constexpr uint32_t kSlowMotion = 0x8289A634; // byte: the step is scaled
     constexpr double kLowestRate = 30.0;
 
-    thread_local bool t_playCamera = false;   // in the play camera's turn (sub_8262E9F0) or tilt (sub_8262EB48)
+    // In the play camera's turn (sub_8262E9F0) or tilt (sub_8262EB48): the camera, radians
+    // for each 1.0 of speed, and the mouse's angle for it.
+    thread_local uint32_t t_playCamera = 0;
+    thread_local double t_radians = 0, t_mouse = 0;
+    double s_mouseRight = 0, s_mouseDown = 0;   // not turned yet (the game's main thread only)
 
     std::atomic<double> s_gameSeconds{ 0 }, s_realSeconds{ 0 };
 
@@ -104,18 +109,44 @@ PPC_FUNC(sub_82197420)
     }
 }
 
+namespace
+{
+    void TakeMouse()
+    {
+        double dx, dy;
+        if (!vbfa::options::MouseAim() || !vbfa::options::MouseNative() || !vbfa::TakeLookDelta(dx, dy))
+        {
+            s_mouseRight = s_mouseDown = 0;
+            return;
+        }
+        // Sensitivity 50 (the default) = 0.066 degrees a count, as in our other games.
+        const double perCount = 0.066 * vbfa::options::MouseSensitivity() / 50.0 * 3.14159265358979 / 180.0;
+        constexpr double kMax = 1.2;   // radians in one frame (a stall, a jump of the cursor)
+        s_mouseRight = std::clamp(s_mouseRight + dx * perCount, -kMax, kMax);
+        s_mouseDown = std::clamp(s_mouseDown + (vbfa::options::MouseInvertY() ? -dy : dy) * perCount, -kMax, kMax);
+    }
+}
+
 PPC_FUNC(sub_8262E9F0)
 {
-    t_playCamera = true;
+    TakeMouse();
+    t_playCamera = ctx.r3.u32;
+    t_radians = 8;
+    t_mouse = s_mouseRight;
+    s_mouseRight = 0;
     __imp__sub_8262E9F0(ctx, base);
-    t_playCamera = false;
+    t_playCamera = 0;
 }
 
 PPC_FUNC(sub_8262EB48)
 {
-    t_playCamera = true;
+    TakeMouse();
+    t_playCamera = ctx.r3.u32;
+    t_radians = 4;
+    t_mouse = s_mouseDown;
+    s_mouseDown = 0;
     __imp__sub_8262EB48(ctx, base);
-    t_playCamera = false;
+    t_playCamera = 0;
 }
 
 // f1 = the stick, f2 = the step; returns the turn in f1.
@@ -123,15 +154,33 @@ PPC_FUNC(sub_82631208)
 {
     const double step = ctx.f2.f64;
     __imp__sub_82631208(ctx, base);
-    const double turn = ctx.f1.f64;
-    if (!t_playCamera || turn == 0 || !(step > 0) || step > 0.0333)
+    if (!t_playCamera)
         return;
-    const double share = step * 30.0, full = turn / share;   // full: what a 30 FPS frame gets
-    const double bent = (std::abs(full) < 0.5 ? 4 * full * full * full : full) * share;
+    const double turn = ctx.f1.f64;
+    double bent = std::abs(turn) < 0.5 ? 4 * turn * turn * turn : turn;   // what the game makes of it
+    const bool faster = turn != 0 && step > 0 && step <= 0.0333;
+    if (faster)
+    {
+        const double share = step * 30.0, full = turn / share;   // full: what a 30 FPS frame gets
+        bent = (std::abs(full) < 0.5 ? 4 * full * full * full : full) * share;
+        static std::atomic<bool> logged{ false };
+        if (!logged.exchange(true))
+            vbfa::Log("Camera: the stick's response is worked out as at 30 FPS (step %.5f, %.3f a frame)", step, bent);
+    }
+    const float speed = LoadFloat(base, t_playCamera + 68);
+    const bool mouse = t_mouse != 0 && std::isfinite(speed) && std::abs(speed) > 0.0001f;
+    if (mouse)
+    {
+        bent += t_mouse / (double(speed) * t_radians);
+        static std::atomic<int> logged{ 0 };
+        const int bit = t_radians == 8 ? 1 : 2;
+        if (!(logged.fetch_or(bit) & bit))
+            vbfa::Log("Mouse: %s the camera itself (camera %08X, speed %.3f, %.2f degrees, sensitivity %d)",
+                      bit == 1 ? "turns" : "tilts", t_playCamera, speed, t_mouse * 57.2958, vbfa::options::MouseSensitivity());
+    }
+    if (!faster && !mouse)
+        return;
     // The game bends what it is given: hand it the number that comes out as `bent`.
     ctx.f1.f64 = double(float(std::abs(bent) < 0.5 ? std::cbrt(bent / 4) : bent));
-    static std::atomic<bool> logged{ false };
-    if (!logged.exchange(true))
-        vbfa::Log("Camera: the stick's response is worked out as at 30 FPS (step %.5f, %.3f a frame)", step, bent);
 }
 #endif

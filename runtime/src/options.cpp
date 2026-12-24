@@ -332,7 +332,7 @@ namespace vbfa::options
         std::fprintf(f, "# mouse_direct: 1 = the mouse turns the camera by how far it moves (no stick speed limit); 0 = the mouse acts as a stick\n");
         std::fprintf(f, "mouse_direct = %d\n", s_mouseDirect.load());
 #endif
-#if GAME_WET || GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT
+#if GAME_WET || GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT || GAME_VBFA
         std::fprintf(f, "# mouse_native: 1 = the mouse turns the third-person camera directly (native mouse look); 0 = through the right stick\n");
         std::fprintf(f, "mouse_native = %d\n", s_mouseNative.load());
 #endif
@@ -677,8 +677,8 @@ namespace vbfa::options
         // mouse look would take the mouse away from the right stick with no
         // hook to give it to.
         s_mouseDirect = false;
-#if !(GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT)
-        s_mouseNative = false;   // Dark Sector: ds_mouselook.cpp; Fracture: mouselook.cpp; Lost Planet 2: lp2_mouselook.cpp; Quantum Theory: qt_camera.cpp
+#if !(GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT || GAME_VBFA)
+        s_mouseNative = false;   // Dark Sector: ds_mouselook.cpp; Fracture: mouselook.cpp; Lost Planet 2: lp2_mouselook.cpp; Quantum Theory: qt_camera.cpp; Viking: vbfa_fps.cpp
 #endif
         s_musicMode = 0;
 #if !GAME_FR

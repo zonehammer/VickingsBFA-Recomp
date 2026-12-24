@@ -550,7 +550,7 @@ namespace
 #endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
-#if GAME_LP2 || GAME_QT
+#if GAME_LP2 || GAME_QT || GAME_VBFA
         s_ini.Set("mouse_native", Checked(kMouseNative));
 #endif
         s_ini.Set("vibration", Checked(kVibration));
@@ -1614,7 +1614,7 @@ namespace
         Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
         Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
         Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");
-#if GAME_LP2 || GAME_QT
+#if GAME_LP2 || GAME_QT || GAME_VBFA
         Check(kMouseNative, L"Native mouse look", ini.Get("mouse_native", 1) != 0,
               L"The mouse turns the camera directly by an angle. Off: the mouse acts as the right stick.");
 #endif
