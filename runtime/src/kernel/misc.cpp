@@ -6,6 +6,7 @@
 #include "xma.h"
 #include "apu/apu.h"
 #include "gpu/renderer.h"
+#include "input.h"
 #include "os.h"
 #include "memory.h"
 
@@ -278,6 +279,19 @@ GUEST_IMPORT(XAudioUnregisterRenderDriverClient)
 // XAudioSubmitRenderDriverFrame(driver, samples): 6 channels x 256 big-endian floats.
 GUEST_IMPORT(XAudioSubmitRenderDriverFrame)
 {
+#if GAME_VBFA
+    // The startup movie being skipped: silent, or its first half second is heard and cut off.
+    // What it had queued already (85 ms) plays on after it closes.
+    static uint64_t s_quietUntil = 0;
+    if (SkippingIntro())
+    {
+        if (!s_quietUntil)
+            Log("Audio: silent while the startup movie is skipped");
+        s_quietUntil = os::MonotonicNs() + 200'000'000;
+    }
+    if (os::MonotonicNs() < s_quietUntil)
+        Zero(Arg(ctx, 1), 6 * 256 * 4);
+#endif
     if (apu::Output* out = OutputForDriver(Arg(ctx, 0)))
         apu::SubmitFrame(out, Arg(ctx, 1));
     // VBFA_AUDIO_DUMP=<file>: the mix as raw 48 kHz floats, front left and right (for tests).

@@ -1154,6 +1154,7 @@ namespace vbfa
         std::atomic<double> s_introSince{ 0 };
     }
 
+    bool SkippingIntro() { return s_introPlaying && options::SkipIntro(); }
     void SetIntroMoviePlaying(bool playing)
     {
         if (playing && !s_introPlaying)
