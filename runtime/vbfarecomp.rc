@@ -1,0 +1,7 @@
+// VBFARecomp.exe's icon; Xenia's window class loads MAINICON.
+MAINICON ICON "../launcher/game.ico"
+
+// Version info (Properties > Details).
+#define VBFA_VI_DESCRIPTION "Viking: Battle for Asgard Recompiled"
+#define VBFA_VI_FILENAME    "VBFARecomp.exe"
+#include "../launcher/versioninfo.rc"

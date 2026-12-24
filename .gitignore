@@ -1,0 +1,37 @@
+# ---- Game data: NEVER commit anything derived from the disc ----
+/game/*
+!/game/README.md
+/generated/*
+!/generated/README.md
+*.iso
+# The originals of the pictures; the ones in use are copied to launcher/ and docs/
+/Vikings_Artwork_*.png
+/Vikings_Icon_*
+*.7z
+/Viking - Battle for Asgard*/
+*.xex
+*.xexp
+*.pe
+
+# ---- Build output ----
+/build*/
+/out/
+/.vs/
+/.vscode/
+*.log
+__pycache__/
+/frames/
+/vbfa.ini
+/profile.txt
+
+# ---- Packaged builds (contain code translated from the game) ----
+/dist/
+/shaders/
+
+# Your own launcher icon instead of the project's (launcher/game.ico)
+/launcher/launcher.ico
+/vbfa_image.bin
+/soak/
+
+# Fetched by tools/fetch_deps.py
+/thirdparty/SDL2/
