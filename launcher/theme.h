@@ -1,5 +1,5 @@
-// The look of Setup and the launcher's smaller windows: the near-black, steel and ember
-// red of the F1 menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say
+// The look of Setup and the launcher's smaller windows: the dark glass, silver and title-plate
+// blue of the F1 menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say
 // "lava" for the accent colour (kept from the Fracture launcher this comes from).
 //
 // Plain Win32: dark title bar (DWM), colours for statics / combo lists through
@@ -23,18 +23,18 @@
 
 namespace vbfa::theme
 {
-    constexpr COLORREF kBg = RGB(14, 15, 18);   // the menus' near-black
-    constexpr COLORREF kPanel = RGB(27, 28, 33);   // a section's panel
-    constexpr COLORREF kEdge = RGB(88, 92, 100);   // borders, slider track: steel
-    constexpr COLORREF kHover = RGB(72, 18, 15);
-    constexpr COLORREF kText = RGB(228, 226, 220);   // bone white
-    constexpr COLORREF kDim = RGB(158, 162, 170);
+    constexpr COLORREF kBg = RGB(18, 15, 11);   // the menus' dark, warm glass
+    constexpr COLORREF kPanel = RGB(30, 27, 22);   // a section's panel
+    constexpr COLORREF kEdge = RGB(112, 118, 124);   // borders, slider track: silver
+    constexpr COLORREF kHover = RGB(20, 68, 98);
+    constexpr COLORREF kText = RGB(236, 236, 230);   // bone white
+    constexpr COLORREF kDim = RGB(178, 184, 188);
     constexpr COLORREF kDisabled = RGB(104, 110, 112);
-    constexpr COLORREF kLava = RGB(206, 34, 26);   // ember red (the accent)
-    constexpr COLORREF kLavaHot = RGB(255, 122, 82);   // lit embers, highlights
-    constexpr COLORREF kLavaDeep = RGB(92, 12, 10);   // dying embers
+    constexpr COLORREF kLava = RGB(60, 146, 188);   // the title plate's blue (the accent)
+    constexpr COLORREF kLavaHot = RGB(168, 214, 232);   // ice blue, highlights
+    constexpr COLORREF kLavaDeep = RGB(12, 52, 80);   // the plate's shade
     constexpr COLORREF kOnLava = RGB(255, 255, 255);   // text and ticks on the accent colour
-    constexpr COLORREF kOnPrimary = RGB(255, 255, 255);  // text on the red Play button
+    constexpr COLORREF kOnPrimary = RGB(255, 255, 255);  // text on the blue Play button
 
     inline HBRUSH Brush(COLORREF c)
     {

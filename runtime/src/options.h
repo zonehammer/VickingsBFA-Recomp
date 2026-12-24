@@ -77,8 +77,8 @@ namespace vbfa::options
     void SetEffects30(bool v);
     // Fracture camera field of view in degrees: the game's Graphics.FOV setting (65 = its own).
     int CameraFov();
-    constexpr int kGameCameraFov = GAME_DWG3 ? 59 : GAME_QT ? 81 : GAME_LP2 ? 73 : GAME_JWSH ? 90 : GAME_FR ? 52 : 65;
-    constexpr int kMinCameraFov = GAME_LP2 || GAME_QT ? 60 : 50, kMaxCameraFov = GAME_JWSH ? 160 : 110;
+    constexpr int kGameCameraFov = GAME_DWG3 ? 59 : GAME_VBFA ? 86 : GAME_QT ? 81 : GAME_LP2 ? 73 : GAME_JWSH ? 90 : GAME_FR ? 52 : 65;
+    constexpr int kMinCameraFov = GAME_LP2 || GAME_QT || GAME_VBFA ? 60 : 50, kMaxCameraFov = GAME_JWSH ? 160 : 110;
     void SetCameraFov(int v);
     // Quantum Theory, in percent of the game's own: how much is seen while aiming
     // (qt_camera.cpp) and the size of the crosshair (qt_crosshair.cpp).

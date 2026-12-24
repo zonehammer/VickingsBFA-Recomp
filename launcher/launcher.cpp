@@ -543,9 +543,7 @@ namespace
         s_ini.Set("screen_filter", kFilterIds[std::clamp(Selected(kScreenFilter), 0, int(std::size(kFilterIds)) - 1)]);
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
-#if !GAME_VBFA   // no field of view hook yet
         s_ini.Set("field_of_view", Pos(kFov));
-#endif
 #if GAME_QT
         s_ini.Set("aim_view", Pos(kAimView));
         s_ini.Set("crosshair_size", Pos(kCrosshair));
@@ -1546,7 +1544,10 @@ namespace
         Slider(kAimView, L"View while aiming", 80, 200, clampIni("aim_view", 100, 80, 200), L"%",
                L"100% is the game's own zoom. Higher zooms in less when you hold aim; scopes keep their zoom.");
         Slider(kCrosshair, L"Crosshair size", 25, 150, clampIni("crosshair_size", 100, 25, 150), L"%", L"100% is the game's own.");
-#elif !GAME_VBFA
+#elif GAME_VBFA
+        Slider(kFov, L"Field of view", 60, 110, clampIni("field_of_view", 86, 60, 110), L"\u00B0",
+               L"Horizontal, in degrees at 16:9. 86 is the game's own. Higher shows more around you.");
+#else
         Slider(kFov, L"Field of view", 50, 110, clampIni("field_of_view", 59, 50, 110), L"\u00B0",
                L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 59 is the game's own.");
 #endif
@@ -1653,11 +1654,11 @@ namespace
         Button(kAchievements, L"Achievements", L"Show", L"What you have unlocked so far.");
 
         vbfa::ui::Make(s_window, Kind::Help, kHelp, L"", vbfa::ui::kHelpX, vbfa::ui::kHelpY, vbfa::ui::kHelpW, vbfa::ui::kHelpH);
-        vbfa::ui::Make(s_window, Kind::Foot, kHandheld, L"Handheld preset", 48, 984, 300, 60,
+        vbfa::ui::Make(s_window, Kind::Foot, kHandheld, L"Handheld preset", 66, 984, 296, 60,
                       L"For handheld PCs (Ryzen Z1 Extreme and similar): 720p upscaled with AMD FSR, FXAA, 40 FPS, V-Sync on, shaders built before play.");
         vbfa::ui::Make(s_window, Kind::Note, kUpdateText, L"", 384, 976, 1130, 36);
         vbfa::ui::Make(s_window, Kind::Note, kStatus, L"", 384, 1016, 1130, 36);
-        vbfa::ui::Make(s_window, Kind::Play, kPlay, L"Play", 1548, 966, 324, 96, L"Saves your settings and starts Viking: Battle for Asgard.");
+        vbfa::ui::Make(s_window, Kind::Play, kPlay, L"Play", 1530, 972, 320, 84, L"Saves your settings and starts Viking: Battle for Asgard.");
         for (int i = int(s_sections.size()); i-- > 0;)   // the sections come first for Tab and the arrow keys
             SetWindowPos(Item(kTabFirst + i), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         ShowSection(0);
