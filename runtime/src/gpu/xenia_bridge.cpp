@@ -2556,6 +2556,28 @@ namespace
         }
 #endif
 
+#if GAME_VBFA
+        // Cheats (vbfa_cheats.cpp): they work at once, in the middle of a fight too.
+        void TabCheats()
+        {
+            if (!BeginRows("cheats"))
+                return;
+            static const struct { const char* label; const char* help; bool (*get)(); void (*set)(bool); } kRows[] = {
+                { "God mode", "Hits take no health off you.", vbfa::options::GodMode, vbfa::options::SetGodMode },
+                { "One-hit kills", "Any hit of yours kills an enemy. Turn it off if a boss fight gets stuck.", vbfa::options::OneHitKills, vbfa::options::SetOneHitKills },
+                { "Infinite rage", "The rage for your runes stays full.", vbfa::options::InfiniteGauge, vbfa::options::SetInfiniteGauge },
+                { "Infinite throwing weapons", "Axes and fire flasks never run out.", vbfa::options::InfiniteAmmo, vbfa::options::SetInfiniteAmmo },
+                { "Endless gold", "You never have less than 10,000 gold. It is saved with your game.", vbfa::options::InfiniteGold, vbfa::options::SetInfiniteGold },
+            };
+            for (const auto& row : kRows)
+            {
+                bool on = row.get();
+                if (RowCheck(row.label, &on, row.help))
+                    row.set(on);
+            }
+            EndRows();
+        }
+#endif
 #if GAME_QT
         // Cheats (qt_cheats.cpp): they work at once, in the middle of a fight too.
         void TabCheats()
@@ -2670,6 +2692,9 @@ namespace
                 { "Controls", "Controller, mouse and keyboard.", [&] { TabControls(); } },
 #if GAME_LP2
                 { "Cheats", "God mode, ammo, thermal energy and the Battle Gauge.", [&] { TabCheats(); } },
+#endif
+#if GAME_VBFA
+                { "Cheats", "God mode, one-hit kills, rage, throwing weapons and gold.", [&] { TabCheats(); } },
 #endif
 #if GAME_QT
                 { "Cheats", "God mode, infinite ammo and one-hit kills.", [&] { TabCheats(); } },

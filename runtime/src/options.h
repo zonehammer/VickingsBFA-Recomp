@@ -58,6 +58,8 @@ namespace vbfa::options
     // Cheats (lp2_cheats.cpp), all live and off by default.
     bool GodMode();
     void SetGodMode(bool v);
+    bool InfiniteGold();       // Viking
+    void SetInfiniteGold(bool v);
     bool InfiniteAmmo();
     void SetInfiniteAmmo(bool v);
     bool InfiniteEnergy();   // thermal energy

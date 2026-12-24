@@ -51,6 +51,7 @@ The F1 menu over the running game, and the first island:
 | **Button prompts** | A B X Y, PlayStation or keyboard / mouse in the game's own menus, map and speech bubbles; they follow what you are using, or you pick |
 | **Picture** | FXAA and SMAA, AMD FSR and CAS, NVIDIA NIS, 16x texture filtering, brightness, contrast, gamma, colour and screen filters |
 | **Controls** | Controllers with adjustable stick dead zones, vibration, and a controller test |
+| **Cheats** | God mode, one-hit kills, infinite rage, infinite throwing weapons and endless gold, all off unless you turn them on |
 | **Launcher and F1 menu** | In the game's own style; both work with a controller (Back + Start opens the F1 menu) |
 | **Saves** | Backed up when you start the game |
 | **Languages** | English, German, French, Spanish and Italian |

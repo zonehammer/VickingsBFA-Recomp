@@ -40,7 +40,7 @@ namespace vbfa::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteGold{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
         // vbfa.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
         // launcher settings "not saving"). An older copy in the current folder
@@ -261,6 +261,12 @@ namespace vbfa::options
         std::fprintf(f, "# the boost (thruster) gauge stays full\ninfinite_boost = %d\n", s_boost.load());
         std::fprintf(f, "# player 2's, in split screen\n");
         std::fprintf(f, "god_mode_p2 = %d\ninfinite_sp_p2 = %d\ninfinite_boost_p2 = %d\n", s_godMode2.load(), s_infiniteSp2.load(), s_boost2.load());
+#endif
+#if GAME_VBFA
+        std::fprintf(f, "# cheats (work at once): god_mode = no damage, one_hit_kills, infinite_gauge = the rage stays full, infinite_ammo = throwing weapons never run out, infinite_gold = never less than 10000\n");
+        std::fprintf(f, "one_hit_kills = %d\n", s_oneHitKills.load());
+        std::fprintf(f, "infinite_gauge = %d\n", s_infiniteGauge.load());
+        std::fprintf(f, "infinite_gold = %d\n", s_infiniteGold.load());
 #endif
 #if GAME_QT
         std::fprintf(f, "# cheats (work at once): god_mode = you lose no life, infinite_ammo = never reload or run out, one_hit_kills = any hit on an enemy kills\n");
@@ -635,6 +641,7 @@ namespace vbfa::options
                 else if (!std::strcmp(key, "infinite_energy")) s_infiniteEnergy = value != 0;
                 else if (!std::strcmp(key, "infinite_gauge")) s_infiniteGauge = value != 0;
                 else if (!std::strcmp(key, "infinite_sp")) s_infiniteGauge = value != 0;   // VBFA: the SP gauge
+                else if (!std::strcmp(key, "infinite_gold")) s_infiniteGold = value != 0;
                 else if (!std::strcmp(key, "one_hit_kills")) s_oneHitKills = value != 0;
                 else if (!std::strcmp(key, "infinite_tequila")) s_infiniteTequila = value != 0;
                 else if (!std::strcmp(key, "fast_bombs")) s_fastBombs = value != 0;
@@ -973,6 +980,8 @@ namespace vbfa::options
     void SetInfiniteGauge(bool v) { s_infiniteGauge = v; Save(); }
     bool OneHitKills() { return s_oneHitKills.load(std::memory_order_relaxed) != 0; }
     void SetOneHitKills(bool v) { s_oneHitKills = v; Save(); }
+    bool InfiniteGold() { return s_infiniteGold.load(std::memory_order_relaxed) != 0; }
+    void SetInfiniteGold(bool v) { s_infiniteGold = v; Save(); }
     bool InfiniteTequila() { return s_infiniteTequila.load(std::memory_order_relaxed) != 0; }
     void SetInfiniteTequila(bool v) { s_infiniteTequila = v; Save(); }
     bool FastBombs() { return s_fastBombs.load(std::memory_order_relaxed) != 0; }
