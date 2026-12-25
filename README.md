@@ -65,6 +65,10 @@ from 30 to 360 FPS. Nobody has played it from start to finish yet, so please
 Not tested yet: the later islands and the big battles, fighting and jumping at high frame rates, lip-sync in the
 cutscenes, handheld PCs and Linux.
 
+## What's new
+
+**0.1.0** is the first release: everything in the Features table above.
+
 ## Installing (Windows 10/11, 64-bit)
 
 You need your own Viking: Battle for Asgard disc image, or the folder of an already extracted disc, and about 12 GB of free space
@@ -113,7 +117,7 @@ for x64, then run on a small runtime that plays the part of the console.
 3. `runtime/` provides what the console did: guest memory, threads and synchronisation,
    files, input, achievements and the kernel/XAM functions.
 4. The GPU commands the game submits run through Xenia's command processor and shader
-   translator; XMA audio is decoded by Xenia's decoder and played with XAudio2.
+   translator; the game's own sound mix is played with XAudio2.
 
 ## Credits
 
