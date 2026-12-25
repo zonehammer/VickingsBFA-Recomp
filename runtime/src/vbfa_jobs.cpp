@@ -28,8 +28,8 @@ extern "C" void __imp__sub_825CA250(PPCContext& ctx, uint8_t* base);   // put a 
 extern "C" void __imp__sub_825CA650(PPCContext& ctx, uint8_t* base);   // release a frame's jobs
 extern "C" void __imp__sub_825CAAC8(PPCContext& ctx, uint8_t* base);   // run a job
 extern "C" void __imp__sub_82174C48(PPCContext& ctx, uint8_t* base);   // take one part of a job
-void __imp__RtlEnterCriticalSection(PPCContext& ctx, uint8_t* base);
-void __imp__RtlLeaveCriticalSection(PPCContext& ctx, uint8_t* base);
+PPC_EXTERN_FUNC(__imp__RtlEnterCriticalSection);
+PPC_EXTERN_FUNC(__imp__RtlLeaveCriticalSection);
 
 namespace
 {
